@@ -1,0 +1,2 @@
+three.js r128, MIT License, https://threejs.org
+Rubik and Secular One fonts, SIL Open Font License 1.1 (see fonts/OFL.txt)

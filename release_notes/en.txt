@@ -1,0 +1,3 @@
+The first version of Israeli Tycoon.
+
+A 3D Israeli board, full games and 3-minute blitz, auctions, trades, online play with friends and quick matches.
