@@ -38,17 +38,32 @@ jobs:
         run: test -f web/index.html && test -f web/three.min.js
 
       - name: Signing key (from encrypted secrets)
+        id: sign
         env:
           KS: ${{ secrets.KEYSTORE_BASE64 }}
           KSP: ${{ secrets.KEYSTORE_PASSWORD }}
           KA: ${{ secrets.KEY_ALIAS }}
           KP: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -z "$KS" ]; then echo "::error::KEYSTORE_BASE64 secret missing"; exit 1; fi
+          if [ -z "$KS" ]; then echo "::warning::KEYSTORE_BASE64 secret missing: compile check only (debug APK)"; echo "ok=false" >> $GITHUB_OUTPUT; exit 0; fi
+          echo "ok=true" >> $GITHUB_OUTPUT
           echo "$KS" | base64 -d > android/upload.jks
           printf 'storeFile=upload.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KSP" "$KA" "$KP" > android/keystore.properties
 
+      - name: Compile check without a signing key (debug APK)
+        if: steps.sign.outputs.ok != 'true'
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.ok != 'true'
+        with:
+          name: tycoon-debug-${{ github.run_number }}-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
       - name: Build signed AAB and APK
+        if: steps.sign.outputs.ok == 'true'
         working-directory: android
         env:
           TYCOON_VERSION_CODE: ${{ github.run_number }}
@@ -56,6 +71,7 @@ jobs:
         run: chmod +x gradlew && ./gradlew bundleRelease assembleRelease --no-daemon
 
       - name: Name the APK
+        if: steps.sign.outputs.ok == 'true'
         run: cp android/app/build/outputs/apk/release/app-release.apk tycoon-v${{ steps.v.outputs.name }}-${{ github.run_number }}.apk
 
       - name: Remove signing files
@@ -63,18 +79,21 @@ jobs:
         run: rm -f android/upload.jks android/keystore.properties
 
       - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.ok == 'true'
         with:
           name: tycoon-v${{ steps.v.outputs.name }}-${{ github.run_number }}-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 90
 
       - uses: actions/upload-artifact@v4
+        if: steps.sign.outputs.ok == 'true'
         with:
           name: tycoon-v${{ steps.v.outputs.name }}-${{ github.run_number }}-apk
           path: tycoon-v${{ steps.v.outputs.name }}-${{ github.run_number }}.apk
           retention-days: 90
 
       - name: AAB to the aab-tmp branch (so it can be uploaded through the browser)
+        if: steps.sign.outputs.ok == 'true'
         run: |
           V=tycoon-${{ steps.v.outputs.name }}-${{ github.run_number }}.aab
           d=$(mktemp -d); cp android/app/build/outputs/bundle/release/app-release.aab $d/$V
@@ -92,6 +111,7 @@ jobs:
           MSG: ${{ github.event.head_commit.message }}
         run: |
           want=false
+          [ "${{ steps.sign.outputs.ok }}" = "true" ] || { echo "go=false" >> $GITHUB_OUTPUT; exit 0; }
           [ "${{ inputs.publish }}" = "true" ] && want=true
           case "$MSG" in *"[release]"*) want=true;; esac
           if $want && [ -z "$SA" ]; then echo "::warning::PLAY_SERVICE_ACCOUNT_JSON missing, skipping the Google Play upload"; want=false; fi

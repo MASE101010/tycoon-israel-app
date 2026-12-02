@@ -67,7 +67,7 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             manifestPlaceholders["admobAppId"] = testAppId
-            buildConfigField("boolean", "ADS_ENABLED", "true")
+            buildConfigField("boolean", "ADS_ENABLED", "false")
             buildConfigField("String", "ADMOB_BANNER_ID", str(testBanner))
             buildConfigField("String", "ADMOB_INTERSTITIAL_ID", str(testInterstitial))
             buildConfigField("String", "ADMOB_REWARDED_ID", str(if (rewardedIsInterstitial) testRewardedInterstitial else testRewarded))
