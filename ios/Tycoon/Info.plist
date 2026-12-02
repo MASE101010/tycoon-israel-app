@@ -48,9 +48,6 @@
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-3940256099942544~1458002511</string>
 
-	<!-- הטקסט שיוצג בבקשת המעקב של אפל. אפשר לנסח מחדש, אסור למחוק. -->
-	<key>NSUserTrackingUsageDescription</key>
-	<string>האישור מאפשר להציג פרסומות מותאמות יותר, וכך לשמור על המשחק חינמי. אפשר לסרב והמשחק ימשיך לעבוד בדיוק אותו דבר.</string>
 
 	<key>SKAdNetworkItems</key>
 	<array>

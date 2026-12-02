@@ -83,6 +83,12 @@ final class AdsManager: NSObject {
 
     /// בקשת ATT נדרשת ב-iOS לפרסומות מותאמות אישית. חייבת לרוץ אחרי טופס ההסכמה.
     private func requestTrackingPermissionThenStart() {
+        // גרסה ראשונה בלי פרסומות ובלי מעקב: אין טקסט NSUserTrackingUsageDescription ב-Info.plist,
+        // ולכן אסור לבקש ATT (הבקשה הייתה מקריסה את האפליקציה). כשמפעילים AdMob מחזירים את המפתח.
+        guard Bundle.main.object(forInfoDictionaryKey: "NSUserTrackingUsageDescription") != nil else {
+            startSDK()
+            return
+        }
         guard #available(iOS 14, *) else {
             startSDK()
             return
