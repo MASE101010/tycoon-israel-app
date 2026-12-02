@@ -128,7 +128,7 @@ def _():
     return 'he'
 
 
-@step('age rating (no objectionable content, contains ads)')
+@step('age rating (no objectionable content, no ads in this version)')
 def _():
     ar = call('GET', f'/appInfos/{INFO}/ageRatingDeclaration')['data']['id']
     fields = dict(alcoholTobaccoOrDrugUseOrReferences='NONE', contests='NONE', gamblingSimulated='NONE',
@@ -137,7 +137,7 @@ def _():
                   violenceCartoonOrFantasy='NONE', violenceRealistic='NONE',
                   violenceRealisticProlongedGraphicOrSadistic='NONE', gunsOrOtherWeapons='NONE',
                   gambling=False, unrestrictedWebAccess=False, lootBox=False, messagingAndChat=False,
-                  parentalControls=False, ageAssurance=False, userGeneratedContent=False, advertising=True,
+                  parentalControls=False, ageAssurance=False, userGeneratedContent=False, advertising=False,
                   healthOrWellnessTopics=False, socialMedia=False, kidsAgeBand=None)
     dropped = []
     for attempt in range(12):
