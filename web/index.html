@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#06162b">
 <title>טייקון ישראלי: משחק הנדל"ן</title>
 <script src="three.min.js"></script>
@@ -10,14 +10,14 @@
 @font-face{font-family:Rubik;src:url(fonts/Rubik.woff2) format('woff2');font-weight:300 900;font-display:swap}
 @font-face{font-family:'Secular One';src:url(fonts/SecularOne-hebrew.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
 @font-face{font-family:'Secular One';src:url(fonts/SecularOne-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
-:root{--bg1:#06162b;--bg2:#0d3b66;--ink:#10243d;--gold:#ffc93c;--W:min(100vw,520px)}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--bg1:#06162b;--bg2:#0d3b66;--ink:#10243d;--gold:#ffc93c;--W:min(100vw,520px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg1);font-family:Rubik,system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 button{font-family:inherit;border:0;cursor:pointer;color:inherit}input{font-family:inherit}
 svg{display:block}
 #sky{position:fixed;inset:0;background:radial-gradient(130% 80% at 50% 8%,#2a8fc4 0%,#12588c 38%,#0a2c52 70%,var(--bg1) 100%)}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
-#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+#app{position:fixed;inset:0;padding:var(--sat) var(--sar) var(--sab) var(--sal);display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .screen{display:none;width:100%;max-width:520px;height:100%;flex-direction:column;align-items:center;pointer-events:auto}
 .screen.on{display:flex}
 .veil{background:linear-gradient(#06162bd9,#06162bb8 40%,#06162bf2)}
@@ -106,10 +106,12 @@ h1,h2,h3,.sec{font-family:'Secular One',Rubik,sans-serif;font-weight:400;margin:
 .offer .pr{margin-right:auto;font-family:'Secular One';font-size:23px;direction:ltr}
 
 /* overlays */
-#ov,#sheetBg{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#000a}
+#safe{position:fixed;top:0;left:0;width:0;height:0;padding:var(--sat) 0 var(--sab);visibility:hidden;pointer-events:none}
+#ov,#sheetBg{position:fixed;inset:0;padding:var(--sat) var(--sar) 0 var(--sal);z-index:50;display:none;align-items:center;justify-content:center;background:#000a}
 #ov.on,#sheetBg.on{display:flex}
+#ov{padding-bottom:var(--sab)}
 #sheetBg{align-items:flex-end;z-index:40}
-#sheet{width:100%;max-width:520px;max-height:86%;overflow:auto;background:linear-gradient(#143a63,#0d2a4a);border-radius:22px 22px 0 0;padding:14px 16px max(40px,8vh);animation:up .2s ease-out;display:flex;flex-direction:column;gap:10px;border-top:2px solid #ffffff2e}
+#sheet{width:100%;max-width:520px;max-height:86%;overflow:auto;background:linear-gradient(#143a63,#0d2a4a);border-radius:22px 22px 0 0;padding:14px 16px calc(max(40px,8vh) + var(--sab));animation:up .2s ease-out;display:flex;flex-direction:column;gap:10px;border-top:2px solid #ffffff2e}
 @keyframes up{from{transform:translateY(40%);opacity:0}}
 .scard{width:250px;border-radius:22px;background:linear-gradient(150deg,#fff8e7,#ffe3b0);color:var(--ink);padding:0 0 18px;text-align:center;box-shadow:0 22px 60px #000d,0 0 0 5px #de2f5c,0 0 0 9px #fff;animation:flip .55s cubic-bezier(.2,1.4,.4,1);overflow:hidden}
 .scard .hd{background:#de2f5c;color:#fff;font-family:'Secular One';font-size:20px;padding:8px}
@@ -155,6 +157,7 @@ h1,h2,h3,.sec{font-family:'Secular One',Rubik,sans-serif;font-weight:400;margin:
 <canvas id="gl"></canvas>
 <div id="app">
 
+<div id="safe"></div>
 <section id="home" class="screen on">
   <div class="logo"><h1>טייקון<br>ישראלי</h1><div class="sub">משחק הנדל"ן</div><p>קונים, בונים, מחליפים ומנצחים מהנגב ועד הגליל</p><div id="stats"></div></div>
   <button class="big b0" id="bResume" style="display:none"><span class="bi" data-ic="start"></span><span>המשך משחק שמור<small id="resInfo"></small></span></button>
@@ -683,7 +686,7 @@ function drawPot(v){if(!D.ready)return;if(D.potV===v)return;D.potV=v;const c=doc
 function camTo(p){if(!D.ready)return;if(p==null){D.goal.tx=0;D.goal.tz=.2;D.goal.zoom=1}else{const g=D.tok[p].g;D.goal.tx=g.position.x*.2;D.goal.tz=g.position.z*.2;D.goal.zoom=.86}}
 function camPlace(c,tx,tz,dist,ang){const el=(D.home?50:D.el||62)*Math.PI/180,h=Math.sin(el)*dist,f=Math.cos(el)*dist;c.position.set(tx+Math.sin(ang)*f,h,tz+Math.cos(ang)*f);c.lookAt(tx,0,tz)}
 function layout(){if(!D.ready)return;const W=innerWidth,H=innerHeight,aw=Math.min(W,520);D.r.setSize(W,H,false);
-  if(D.home)D.vp={x:0,y:0,w:W,h:H};else{const top=$('#gtop').getBoundingClientRect().bottom+2,avail=H-top-204,vh=Math.max(150,Math.min(aw*.92,avail-Math.max(40,H*.09)));$('#stage').style.height=vh+'px';D.vp={x:(W-aw)/2,y:H-top-vh,w:aw,h:vh}}
+  if(D.home)D.vp={x:0,y:0,w:W,h:H};else{const top=$('#gtop').getBoundingClientRect().bottom+2,avail=H-top-204-(parseFloat(getComputedStyle($('#safe')).paddingBottom)||0),vh=Math.max(150,Math.min(aw*.92,avail-Math.max(40,H*.09)));$('#stage').style.height=vh+'px';D.vp={x:(W-aw)/2,y:H-top-vh,w:aw,h:vh}}
   const c=D.c;c.aspect=D.vp.w/D.vp.h;c.updateProjectionMatrix();
   D.el=Math.max(56,Math.min(74,50+19*(D.vp.h/D.vp.w)));
   let lo=12,hi=160;const pts=[[-9.9,0,9.9],[9.9,0,9.9],[-9.9,1.5,-9.9],[9.9,1.5,-9.9],[-9.9,0,-9.9],[9.9,0,-9.9]],v=new THREE.Vector3();
