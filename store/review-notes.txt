@@ -1,0 +1,22 @@
+Reply to "Guideline 2.1 - Information Needed" (requested items 1 to 6).
+
+1. SCREEN RECORDING
+Attached in App Review Information: tycoon-review.mp4, recorded on a physical iPhone on the latest iOS with build 1.0.0 (5). It shows the home screen, starting a game on this device against computer players, rolling the dice, buying a property and the in-game menu. The app has no account registration, no login, no account deletion flow and no paid content, so there is nothing of that kind to show.
+
+2. PURPOSE AND AUDIENCE
+Tycoon Israel is a casual property-trading board game in Hebrew (right to left), themed on well-known places in Israel. Players roll dice, move around a 3D board, buy properties, build houses and hotels, trade, bid in auctions and collect rent until one player remains (full game) or the richest player wins after 3 minutes (blitz). It is entertainment for Hebrew-speaking teens and adults (13+), for a quick solo game, a family game on one phone or a game with friends online. All money in the game is play money. There are no purchases, no ads, no gambling and no real-world rewards.
+
+3. HOW TO ACCESS THE MAIN FEATURES
+No login or setup is needed. Home screen, top to bottom: toggle "full game" / "blitz"; green button: play on this device (choose 2 to 4 players, each human or computer, then start); blue button: room with friends (create a room and share the 4-digit code, or type a code to join); red button: quick online match with other players; purple button: boards, trophies and leaderboard. In a game: the yellow button rolls the dice, "Properties" opens building and mortgages, "Trade" opens a trade offer, "Menu" has sound, speed, rules and exit.
+
+4. EXTERNAL SERVICES
+Only our own backend on Cloudflare Workers (Durable Objects): a WebSocket relay for online rooms and a small leaderboard store. No third-party login, analytics, advertising, payment or AI services. The game engine (three.js) and fonts are bundled, and the game works offline against computer players.
+
+5. REGIONAL DIFFERENCES
+None. The app works the same in every region and is in Hebrew only.
+
+6. REGULATED INDUSTRY / THIRD-PARTY MATERIAL
+Not applicable. All artwork, sounds, music and text are original and made for this game. The game does not use any third-party brand, board or characters.
+
+USER-GENERATED CONTENT
+There is no chat, no free text between players and no media sharing. The only user-provided content other players can see is a nickname of up to 10 characters, filtered on our server for profanity and contact details, plus six fixed emoji reactions. The leaderboard stores a nickname, a random ID created by the app and a score. Deletion requests: social@sapirfamily.co.il (https://mase101010.github.io/tycoon-israel-app/delete.html).
