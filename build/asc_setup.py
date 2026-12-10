@@ -136,7 +136,7 @@ def _():
     return 'he'
 
 
-@step('age rating (no objectionable content, no ads in this version)')
+@step('age rating (no objectionable content, ads: yes)')
 def _():
     ar = call('GET', f'/appInfos/{INFO}/ageRatingDeclaration')['data']['id']
     fields = dict(alcoholTobaccoOrDrugUseOrReferences='NONE', contests='NONE', gamblingSimulated='NONE',
