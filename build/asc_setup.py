@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://mase101010.github.io/tycoon-israel-app/'
 PRIVACY = 'https://mase101010.github.io/tycoon-israel-app/privacy.html'
 SUPPORT = SITE
+MARKETING = 'https://sapirfamily.co.il/tycoon'  # בדומיין הזה יושב app-ads.txt, ש-AdMob בודק לפי כתובת האתר בדף החנות
 REPORT = []
 
 
@@ -90,13 +91,20 @@ if not app:
 APP = app[0]['id']
 print('app', APP, flush=True)
 
-infos = call('GET', f'/apps/{APP}/appInfos')['data']
-INFO = next(i for i in infos if i['attributes'].get('appStoreState') not in ('READY_FOR_SALE', 'REPLACED_WITH_NEW_INFO'))['id']
-
 vers = call('GET', f'/apps/{APP}/appStoreVersions?filter[platform]=IOS')['data']
 EDITABLE = ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY')
-VER = next(v for v in vers if (v['attributes'].get('appVersionState') or v['attributes'].get('appStoreState')) in EDITABLE)
+VER = next((v for v in vers if (v['attributes'].get('appVersionState') or v['attributes'].get('appStoreState')) in EDITABLE), None)
+if VER is None:
+    # אין גרסה פתוחה לעריכה (הקודמת כבר בחנות): פותחים גרסה חדשה לפי version.txt
+    _v = open(os.path.join(ROOT, 'version.txt')).read().strip()
+    VER = call('POST', '/appStoreVersions', {'data': {'type': 'appStoreVersions',
+        'attributes': {'platform': 'IOS', 'versionString': _v, 'releaseType': os.environ.get('RELEASE_TYPE', 'AFTER_APPROVAL')},
+        'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}})['data']
+    print('created version', _v, flush=True)
 VID = VER['id']
+
+infos = call('GET', f'/apps/{APP}/appInfos')['data']
+INFO = next((i for i in infos if i['attributes'].get('appStoreState') not in ('READY_FOR_SALE', 'REPLACED_WITH_NEW_INFO')), infos[0])['id']
 print('version', VID, flush=True)
 VLOC = {}
 
@@ -137,7 +145,7 @@ def _():
                   violenceCartoonOrFantasy='NONE', violenceRealistic='NONE',
                   violenceRealisticProlongedGraphicOrSadistic='NONE', gunsOrOtherWeapons='NONE',
                   gambling=False, unrestrictedWebAccess=False, lootBox=False, messagingAndChat=False,
-                  parentalControls=False, ageAssurance=False, userGeneratedContent=False, advertising=False,
+                  parentalControls=False, ageAssurance=False, userGeneratedContent=False, advertising=True,
                   healthOrWellnessTopics=False, socialMedia=False, kidsAgeBand=None)
     dropped = []
     for attempt in range(12):
@@ -161,6 +169,11 @@ def _():
     raise ApiError('age rating: too many retries')
 
 
+_rn = os.path.join(ROOT, 'store', 'review-notes.txt')
+if os.path.exists(_rn):
+    NOTES = open(_rn, encoding='utf8').read().strip()
+
+
 @step('version (number, copyright, release type)')
 def _():
     v = open(os.path.join(ROOT, 'version.txt')).read().strip()
@@ -174,7 +187,7 @@ def _():
 def _():
     have = {l['attributes']['locale']: l['id'] for l in call('GET', f'/appStoreVersions/{VID}/appStoreVersionLocalizations')['data']}
     att = {'description': DESC, 'keywords': KEYWORDS[:100], 'promotionalText': PROMO[:170],
-           'supportUrl': SUPPORT, 'marketingUrl': SITE, 'whatsNew': WHATS_NEW[:4000]}
+           'supportUrl': SUPPORT, 'marketingUrl': MARKETING, 'whatsNew': WHATS_NEW[:4000]}
     if 'he' in have:
         VLOC['he'] = have['he']
         try:

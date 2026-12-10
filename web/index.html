@@ -709,7 +709,7 @@ addEventListener('resize',()=>layout());
 let MODE='full', G=null, V=null, Q=[], busy=false, shown=[], pending=false, timer=null, clockEnd=0, deadline=0, lastCfg=null, lastTick=0;
 const ME={pid:(()=>{let p;try{p=sessionStorage.getItem('sv_pid')}catch(e){}if(!p){p=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);try{sessionStorage.setItem('sv_pid',p)}catch(e){}}return p})(),name:store.get('sv_name','')};
 const NET={conn:null,code:'',peers:[],host:false,quick:false,qn:0,mode:'full',bots:1,startAt:0,inGame:false};
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));D.home=id!=='game';if(id==='home')drawResume();layout()}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));D.home=id!=='game';if(id==='home')drawResume();try{ADS.banner(id==='home')}catch(e){}layout()}
 function toast(s,ms){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms||2200)}
 function say(s){const m=$('#msg');if(m)m.textContent=s;say.last=s}
 const pawn=(p,s)=>svg('pawn',s||18,PC[p]);
@@ -816,7 +816,7 @@ setInterval(()=>{if(!V||D.home)return;
 function startGame(cfg){lastCfg=cfg;G=newGame(cfg);enterGame(clone(G));if(G.online)netSend({k:'sync',G:clone(G),ev:[]});say('בהצלחה! '+G.players[0].name+' מתחיל');schedule()}
 function enterGame(snap){V=snap;Q=[];busy=false;pending=false;closeSheet();$('#ov').classList.remove('on');NET.inGame=!!snap.online;say.last='';
   if(snap.mode==='blitz')clockEnd=Date.now()+snap.left;show('game');render();layout();musicSet()}
-function quitGame(){clearTimeout(timer);G=V=null;Q=[];NET.inGame=false;netLeave();closeSheet();$('#ov').classList.remove('on');if(D.ready)D.tok.forEach(t=>t.g.visible=false);show('home')}
+function quitGame(){if(V&&V.phase==='over')ADS.inter();clearTimeout(timer);G=V=null;Q=[];NET.inGame=false;netLeave();closeSheet();$('#ov').classList.remove('on');if(D.ready)D.tok.forEach(t=>t.g.visible=false);show('home')}
 function drawResume(){const st=getStats(),se=$('#stats');if(se)se.textContent=st.g?'גביעים: '+st.t+' · ניצחונות: '+st.w+' מתוך '+st.g:'';const b=$('#bResume');let s=null;try{s=JSON.parse(store.get('sv_save','null'))}catch(e){}
   if(s&&s.players&&s.phase!=='over'&&!s.online){b.style.display='';$('#resInfo').textContent=s.players.map(p=>p.name).join(', ');b.onclick=()=>{sfx.tap();G=s;lastCfg={mode:s.mode,players:s.players.map(p=>({name:p.name,type:p.type}))};enterGame(clone(G));schedule()}}else b.style.display='none'}
 
@@ -873,7 +873,7 @@ window.tbC=d=>{const me=V.players[V.turn],o=V.players[TB.to];TB.cash=Math.max(-M
 window.tbSend=()=>{doAct({t:'offer',to:TB.to,give:TB.give,get:TB.get,cash:TB.cash});closeSheet()};
 window.openTile=openTile;window.doAct=doAct;window.closeSheet=closeSheet;
 const RULES='<div class="rules"><h3 style="font-size:22px;margin-bottom:8px">איך משחקים?</h3><p>מטילים קוביות ומתקדמים על הלוח. נחתתם על מקום פנוי? אפשר לקנות אותו.</p><p>שחקן שנוחת על נכס שלכם משלם לכם שכירות. סדרה מלאה באותו צבע מכפילה את השכירות ומאפשרת לבנות בתים ומלון.</p><p><b>מכירה פומבית:</b> מי שמוותר על נכס, או שאין לו מספיק כסף, שולח אותו למכירה פומבית בין כל השחקנים. מעלים ב-10, 50 או 100, ומי שנשאר אחרון קונה.</p><p><b>החלפות:</b> בתחילת התור אפשר להציע לשחקן אחר החלפת נכסים, עם או בלי תוספת כסף. כך משלימים סדרות.</p><p>משבצות הפתעה שולפות קלף: מתנות, חשבונות והפתעות ישראליות.</p><p><b>קופת החוף:</b> כל הקנסות והתשלומים לקופה מצטברים בפינת החוף, ומי שנוחת שם לוקח הכול.</p><p>במשחק מלא יוקר המחיה עולה: כל 4 סיבובים השכירות בכל הלוח מתייקרת, כך שהמשחק תמיד מגיע להכרעה.</p><p>נתקעתם בפקק? יוצאים עם דאבל, כרטיס יציאה או ₪50.</p><p><b>משחק מלא:</b> מנצח מי שנשאר אחרון בלי לפשוט רגל.</p><p><b>בזק:</b> 3 דקות, כל שחקן מתחיל עם שני נכסים, השכירות כפולה, והעשיר ביותר בסוף מנצח.</p><p><b>זמן:</b> יש 20 שניות לפני הטלה לבנייה, משכנתא והחלפות, ואחריהן הקוביות מוטלות לבד. להחלטת קנייה יש 10 שניות.</p><p><b>בנייה:</b> כשיש סדרה מלאה, הכפתור הירוק \"בנייה\" פותח את כל הנכסים ובונים בו ברצף.</p><p>לחיצה על כל משבצת בלוח מציגה את הפרטים שלה.</p><p><a href="'+PRIVACY_URL+'" target="_blank" rel="noopener" style="color:#cfeeff">מדיניות פרטיות</a></p></div><button class="ghost" onclick="closeSheet()">הבנתי</button>';
-$('#bRules').onclick=()=>openSheet(RULES);$('#bBoards').onclick=()=>{sfx.tap();boardsSheet()};
+$('#bRules').onclick=()=>{openSheet(RULES+(ADS.privacyNeeded()?'<button class="ghost" onclick="TycoonAds.privacy()">הגדרות פרסומות ופרטיות</button>':''))};$('#bBoards').onclick=()=>{sfx.tap();boardsSheet()};
 function menuSheet(){openSheet('<button class="ghost" onclick="tgl(\'s\')">צלילים: '+(sound?'פועל':'כבוי')+'</button><button class="ghost" onclick="tgl(\'m\')">מוזיקה: '+(music?'פועלת':'כבויה')+'</button><button class="ghost" onclick="tgl(\'v\')">מהירות משחק: '+(SPD>1?'מהירה':'רגילה')+'</button><button class="ghost" onclick="openSheet(RULES)">איך משחקים?</button><button class="ghost" style="background:#de2f5c44" onclick="quitGame()">יציאה מהמשחק'+(V&&!V.online&&V.phase!=='over'?' (נשמר)':'')+'</button><button class="ghost" onclick="closeSheet()">חזרה למשחק</button>')}
 window.tgl=k=>{if(k==='v'){SPD=SPD>1?1:1.7;store.set('sv_spd',String(SPD))}else if(k==='s'){sound=!sound;store.set('sv_snd',sound?'1':'0')}else{music=!music;store.set('sv_mus',music?'1':'0')}sndBtn();musicSet();sfx.tap();menuSheet()};
 function sndBtn(){$('#bSnd').innerHTML=svg(sound?'spk':'mute',22)}
@@ -888,13 +888,16 @@ function showEmoP(p,i){if(!V||!EMO[i])return;const c=$('#c'+p);if(!c)return;cons
 
 function showEnd(){const ov=$('#ov');if(ov.dataset.n===String(V.n)&&ov.classList.contains('on'))return;ov.dataset.n=V.n;sfx.win();buzz(200);
   ov.innerHTML='<div class="end"><div class="tr">'+svg('trophy',84)+'</div><h2>'+esc(V.players[V.rank[0]].name)+' ניצח!</h2><div class="hint" id="endInfo" style="color:#ffd166;font-weight:700"></div>'+V.rank.map((p,k)=>'<div class="rk"><i>'+(k+1)+'</i>'+pawn(p,20)+esc(V.players[p].name)+'<span>'+(V.players[p].alive?'₪'+Math.floor(worth(V,p)):'פשט רגל')+'</span></div>').join('')+
-    (V.online?'':'<button class="cta" id="bAgain">שחק שוב</button>')+'<button class="ghost" onclick="quitGame()">חזרה לתפריט</button></div>';
-  ov.classList.add('on');const a=$('#bAgain');if(a)a.onclick=()=>{ov.classList.remove('on');startGame(lastCfg)};
+    '<button class="cta" id="bAd" style="display:none;background:linear-gradient(180deg,#ffd166,#f5a623);color:#3a2500"></button>'+(V.online?'':'<button class="cta" id="bAgain">שחק שוב</button>')+'<button class="ghost" onclick="quitGame()">חזרה לתפריט</button></div>';
+  ov.classList.add('on');const a=$('#bAgain');if(a)a.onclick=()=>{ov.classList.remove('on');ADS.inter();startGame(lastCfg)};
   confetti(46);
   const st=getStats();st.g++;const wi=V.rank[0],wq=V.players[wi],won=wq.type==='human'&&(!V.online||wq.pid===ME.pid),me=won?wi:myIdx(V);let tr=0;
   if(won){st.w++;tr=(V.mode==='blitz'?15:30)+(V.online?10:0);st.t+=tr}
   const hum=V.players[me].type==='human',earn=hum&&V.players[me].alive?Math.floor(worth(V,me)):0;st.m+=earn;store.set('sv_stats',JSON.stringify(st));lbAdd(earn);
-  const ei=$('#endInfo');if(ei&&hum)ei.textContent=(tr?'+'+tr+' גביעים · ':'')+'נוספו ₪'+earn+' להון שלך'}
+  const ei=$('#endInfo');if(ei&&hum)ei.textContent=(tr?'+'+tr+' גביעים · ':'')+'נוספו ₪'+earn+' להון שלך';
+  const ad=$('#bAd');if(ad&&tr>0&&ADS.ready()){ad.style.display='';ad.textContent='צפו בפרסומת וקבלו עוד '+tr+' גביעים';
+    ad.onclick=()=>{ad.disabled=true;ADS.rewarded('double_trophies').then(ok=>{if(!ok){ad.disabled=false;toast('הפרסומת לא הושלמה');return}
+      const s2=getStats();s2.t+=tr;store.set('sv_stats',JSON.stringify(s2));ad.remove();if(ei)ei.textContent='+'+(tr*2)+' גביעים · נוספו ₪'+earn+' להון שלך';sfx.win();confetti(30)})}}}
 function getStats(){try{const s=JSON.parse(store.get('sv_stats','{}'));return{g:s.g|0,w:s.w|0,t:s.t|0,m:s.m|0}}catch(e){return{g:0,w:0,t:0,m:0}}}
 const UID=(()=>{let u=store.get('sv_uid','');if(!u){u=Math.random().toString(36).slice(2,12)+Date.now().toString(36);store.set('sv_uid',u)}return u})();
 const lbUrl=()=>SERVER?SERVER.replace(/^ws/,'http').replace(/\/$/,'')+'/lb':'';
@@ -1009,13 +1012,29 @@ function askName(then){if(ME.name){then();return}
   openSheet('<h3 style="font-size:22px">איך קוראים לך?</h3><input class="namein" id="nm" maxlength="10" placeholder="השם שלך"><button class="cta" id="okn">יאללה, משחקים</button>');
   $('#okn').onclick=()=>{ME.name=$('#nm').value.trim().slice(0,10)||'שחקן '+(100+rnd(900));store.set('sv_name',ME.name);closeSheet();then()}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&V&&!busy){render();schedule()}});
+/* פרסומות (AdMob דרך האפליקציה). בדפדפן אין פרסומות בכלל.
+   מתגמלת: הכפלת גביעים אחרי ניצחון. מעבר: רק בין משחקים, לא יותר מפעם ב-2.5 דקות. באנר: רק במסך הבית. */
+const ADS=(()=>{const A=window.AndroidBridge||null,I=(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.tycoon)||null;
+  const pend=new Map(),st={rewardedReady:false,privacyOptions:false};let seq=0,last=Date.now(),busy=false;
+  const call=(m,p)=>{try{if(A&&typeof A[m]==='function')return p===undefined?A[m]():A[m](p);if(I){I.postMessage({method:m,payload:p===undefined?'':String(p)});return true}}catch(e){}return null};
+  const api={native:!!(A||I),
+    ready(){if(!api.native)return false;if(A&&typeof A.isRewardedReady==='function'){try{return!!A.isRewardedReady()}catch(e){return false}}return!!st.rewardedReady},
+    rewarded(pl){if(!api.native||busy)return Promise.resolve(false);busy=true;const id='r'+(++seq);
+      return new Promise(res=>{pend.set(id,res);call('showRewarded',JSON.stringify({id,placement:pl}));setTimeout(()=>{if(pend.has(id)){pend.delete(id);res(false)}},120000)}).then(ok=>{busy=false;last=Date.now();return ok})},
+    inter(){if(!api.native||busy||Date.now()-last<150000)return;last=Date.now();call('showInterstitial')},
+    banner(v){if(api.native)call('setBannerVisible',v?'true':'false')},
+    privacyNeeded(){if(A&&typeof A.isPrivacyOptionsRequired==='function'){try{return!!A.isPrivacyOptionsRequired()}catch(e){return false}}return!!st.privacyOptions},
+    privacy(){call('showPrivacyOptions')},
+    _resolve(id,ok){const f=pend.get(id);if(!f)return;pend.delete(id);f(ok===true||ok==='true')},
+    _setState(o){if(!o)return;if('rewardedReady'in o)st.rewardedReady=!!o.rewardedReady;if('privacyOptions'in o)st.privacyOptions=!!o.privacyOptions}};
+  window.TycoonAds=api;return api})();
 /* גשר לאפליקציות (אנדרואיד ואייפון): כפתור חזרה, השהיה וחזרה */
 window.TycoonApp={
   onBack(){if($('#ov').classList.contains('on')&&V&&V.phase!=='over'){return true}if($('#sheetBg').classList.contains('on')){closeSheet();return true}
     if(!D.home&&V){menuSheet();return true}if(!$('#home').classList.contains('on')){netLeave();show('home');return true}return false},
   onPause(){try{if(MUS.on){MUS.on=false;clearInterval(MUS.id)}if(AU.ctx)AU.ctx.suspend()}catch(e){}},
   onResume(){try{if(AU.ctx)AU.ctx.resume();musicSet()}catch(e){}}};
-drawResume();applyTheme();init3D();
+drawResume();applyTheme();init3D();setTimeout(()=>{try{ADS.banner($('#home').classList.contains('on'))}catch(e){}},1500);
 </script>
 </body>
 </html>
