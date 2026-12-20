@@ -143,6 +143,9 @@ h1,h2,h3,.sec{font-family:'Secular One',Rubik,sans-serif;font-weight:400;margin:
 .rk i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#3a2500;display:grid;place-items:center;font-size:13px}.rk span{margin-right:auto;color:var(--gold);direction:ltr}
 .ban{position:fixed;top:36%;left:50%;z-index:30;font-family:'Secular One',Rubik,sans-serif;font-size:46px;white-space:nowrap;pointer-events:none;text-shadow:0 3px 0 #06162b,0 0 22px #000,0 6px 18px #000c;-webkit-text-stroke:1.5px #06162b;animation:ban 1.4s cubic-bezier(.2,1.5,.4,1) forwards}
 @keyframes ban{0%{transform:translate(-50%,-50%) scale(.2) rotate(-8deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15) rotate(2deg);opacity:1}30%,75%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-90%) scale(1.1);opacity:0}}
+@media (max-height:700px){.logo{padding-top:1vh}.logo h1{font-size:44px}.logo .sub{font-size:17px;margin-top:6px}.logo p{font-size:13px;margin-top:6px}#home{gap:8px;padding-bottom:max(18px,4vh)}#home .big{padding:9px 12px;font-size:17px}#home .big .bi{width:36px;height:36px}}
+@media (max-height:560px){.logo h1{font-size:34px}.logo h1 br{display:none}.logo p{display:none}#home .big small{display:none}}
+#bGift{margin-top:8px;border:0;border-radius:999px;padding:8px 16px;font:700 13px inherit;font-family:inherit;color:#3a2500;background:linear-gradient(180deg,#ffd166,#f5a623);box-shadow:0 3px 0 #a86a00,0 6px 14px #0006}#bGift:active{transform:translateY(2px)}
 #stats{font-size:13px;color:#ffd166;font-weight:700;text-shadow:0 2px 4px #000;margin-top:6px;min-height:16px}
 #toast{position:fixed;bottom:30%;left:50%;transform:translateX(-50%);background:#000d;padding:10px 18px;border-radius:14px;font-weight:700;z-index:99;opacity:0;transition:.25s;pointer-events:none;max-width:86%;text-align:center}
 #toast.on{opacity:1}
@@ -159,7 +162,7 @@ h1,h2,h3,.sec{font-family:'Secular One',Rubik,sans-serif;font-weight:400;margin:
 
 <div id="safe"></div>
 <section id="home" class="screen on">
-  <div class="logo"><h1>טייקון<br>ישראלי</h1><div class="sub">משחק הנדל"ן</div><p>קונים, בונים, מחליפים ומנצחים מהנגב ועד הגליל</p><div id="stats"></div></div>
+  <div class="logo"><h1>טייקון <br>ישראלי</h1><div class="sub">משחק הנדל"ן</div><p>קונים, בונים, מחליפים ומנצחים מהנגב ועד הגליל</p><div id="stats"></div><button id="bGift" style="display:none"></button></div>
   <button class="big b0" id="bResume" style="display:none"><span class="bi" data-ic="start"></span><span>המשך משחק שמור<small id="resInfo"></small></span></button>
   <div class="seg" id="modeSeg">
     <button data-m="full" class="on">משחק מלא<small>עד שנשאר מנצח אחד</small></button>
@@ -709,7 +712,7 @@ addEventListener('resize',()=>layout());
 let MODE='full', G=null, V=null, Q=[], busy=false, shown=[], pending=false, timer=null, clockEnd=0, deadline=0, lastCfg=null, lastTick=0;
 const ME={pid:(()=>{let p;try{p=sessionStorage.getItem('sv_pid')}catch(e){}if(!p){p=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);try{sessionStorage.setItem('sv_pid',p)}catch(e){}}return p})(),name:store.get('sv_name','')};
 const NET={conn:null,code:'',peers:[],host:false,quick:false,qn:0,mode:'full',bots:1,startAt:0,inGame:false};
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));D.home=id!=='game';if(id==='home')drawResume();try{ADS.banner(id==='home')}catch(e){}layout()}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));D.home=id!=='game';if(id==='home')drawResume();try{ADS.banner(true)}catch(e){}layout()}
 function toast(s,ms){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms||2200)}
 function say(s){const m=$('#msg');if(m)m.textContent=s;say.last=s}
 const pawn=(p,s)=>svg('pawn',s||18,PC[p]);
@@ -816,8 +819,12 @@ setInterval(()=>{if(!V||D.home)return;
 function startGame(cfg){lastCfg=cfg;G=newGame(cfg);enterGame(clone(G));if(G.online)netSend({k:'sync',G:clone(G),ev:[]});say('בהצלחה! '+G.players[0].name+' מתחיל');schedule()}
 function enterGame(snap){V=snap;Q=[];busy=false;pending=false;closeSheet();$('#ov').classList.remove('on');NET.inGame=!!snap.online;say.last='';
   if(snap.mode==='blitz')clockEnd=Date.now()+snap.left;show('game');render();layout();musicSet()}
-function quitGame(){if(V&&V.phase==='over')ADS.inter();clearTimeout(timer);G=V=null;Q=[];NET.inGame=false;netLeave();closeSheet();$('#ov').classList.remove('on');if(D.ready)D.tok.forEach(t=>t.g.visible=false);show('home')}
-function drawResume(){const st=getStats(),se=$('#stats');if(se)se.textContent=st.g?'גביעים: '+st.t+' · ניצחונות: '+st.w+' מתוך '+st.g:'';const b=$('#bResume');let s=null;try{s=JSON.parse(store.get('sv_save','null'))}catch(e){}
+function quitGame(){if(V)ADS.inter();clearTimeout(timer);G=V=null;Q=[];NET.inGame=false;netLeave();closeSheet();$('#ov').classList.remove('on');if(D.ready)D.tok.forEach(t=>t.g.visible=false);show('home')}
+const GIFT={max:3,amt:10};
+function giftState(){const d=new Date(),k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();let g={d:k,n:0};try{const s=JSON.parse(store.get('sv_gift','null'));if(s&&s.d===k)g.n=s.n|0}catch(e){}return g}
+function drawGift(){const b=$('#bGift');if(!b)return;const g=giftState(),left=GIFT.max-g.n,on=left>0&&ADS.ready();b.style.display=on?'':'none';if(!on)return;b.textContent='🎁 צפו בפרסומת וקבלו '+GIFT.amt+' גביעים (נותרו '+left+')';
+  b.onclick=()=>{b.disabled=true;sfx.tap();ADS.rewarded('daily_gift').then(ok=>{b.disabled=false;if(!ok){toast('הפרסומת לא הושלמה');return}const g2=giftState();g2.n++;store.set('sv_gift',JSON.stringify(g2));const s=getStats();s.t+=GIFT.amt;store.set('sv_stats',JSON.stringify(s));sfx.win();confetti(20);toast('קיבלתם '+GIFT.amt+' גביעים!');drawResume()})}}
+function drawResume(){drawGift();const st=getStats(),se=$('#stats');if(se)se.textContent=st.g?'גביעים: '+st.t+' · ניצחונות: '+st.w+' מתוך '+st.g:'';const b=$('#bResume');let s=null;try{s=JSON.parse(store.get('sv_save','null'))}catch(e){}
   if(s&&s.players&&s.phase!=='over'&&!s.online){b.style.display='';$('#resInfo').textContent=s.players.map(p=>p.name).join(', ');b.onclick=()=>{sfx.tap();G=s;lastCfg={mode:s.mode,players:s.players.map(p=>({name:p.name,type:p.type}))};enterGame(clone(G));schedule()}}else b.style.display='none'}
 
 /* ---- חלונות ---- */
@@ -895,7 +902,10 @@ function showEnd(){const ov=$('#ov');if(ov.dataset.n===String(V.n)&&ov.classList
   if(won){st.w++;tr=(V.mode==='blitz'?15:30)+(V.online?10:0);st.t+=tr}
   const hum=V.players[me].type==='human',earn=hum&&V.players[me].alive?Math.floor(worth(V,me)):0;st.m+=earn;store.set('sv_stats',JSON.stringify(st));lbAdd(earn);
   const ei=$('#endInfo');if(ei&&hum)ei.textContent=(tr?'+'+tr+' גביעים · ':'')+'נוספו ₪'+earn+' להון שלך';
-  const ad=$('#bAd');if(ad&&tr>0&&ADS.ready()){ad.style.display='';ad.textContent='צפו בפרסומת וקבלו עוד '+tr+' גביעים';
+  const ad=$('#bAd'),cons=V.mode==='blitz'?5:10;if(ad&&!tr&&hum&&ADS.ready()){ad.style.display='';ad.textContent='צפו בפרסומת וקבלו '+cons+' גביעי ניחומים';
+    ad.onclick=()=>{ad.disabled=true;ADS.rewarded('consolation').then(ok=>{if(!ok){ad.disabled=false;toast('הפרסומת לא הושלמה');return}
+      const s2=getStats();s2.t+=cons;store.set('sv_stats',JSON.stringify(s2));ad.remove();if(ei)ei.textContent='+'+cons+' גביעים · נוספו ₪'+earn+' להון שלך';sfx.win();confetti(20)})}}
+  if(ad&&tr>0&&ADS.ready()){ad.style.display='';ad.textContent='צפו בפרסומת וקבלו עוד '+tr+' גביעים';
     ad.onclick=()=>{ad.disabled=true;ADS.rewarded('double_trophies').then(ok=>{if(!ok){ad.disabled=false;toast('הפרסומת לא הושלמה');return}
       const s2=getStats();s2.t+=tr;store.set('sv_stats',JSON.stringify(s2));ad.remove();if(ei)ei.textContent='+'+(tr*2)+' גביעים · נוספו ₪'+earn+' להון שלך';sfx.win();confetti(30)})}}}
 function getStats(){try{const s=JSON.parse(store.get('sv_stats','{}'));return{g:s.g|0,w:s.w|0,t:s.t|0,m:s.m|0}}catch(e){return{g:0,w:0,t:0,m:0}}}
@@ -1021,7 +1031,7 @@ const ADS=(()=>{const A=window.AndroidBridge||null,I=(window.webkit&&window.webk
     ready(){if(!api.native)return false;if(A&&typeof A.isRewardedReady==='function'){try{return!!A.isRewardedReady()}catch(e){return false}}return!!st.rewardedReady},
     rewarded(pl){if(!api.native||busy)return Promise.resolve(false);busy=true;const id='r'+(++seq);
       return new Promise(res=>{pend.set(id,res);call('showRewarded',JSON.stringify({id,placement:pl}));setTimeout(()=>{if(pend.has(id)){pend.delete(id);res(false)}},120000)}).then(ok=>{busy=false;last=Date.now();return ok})},
-    inter(){if(!api.native||busy||Date.now()-last<150000)return;last=Date.now();call('showInterstitial')},
+    inter(){if(!api.native||busy||Date.now()-last<120000)return;last=Date.now();call('showInterstitial')},
     banner(v){if(api.native)call('setBannerVisible',v?'true':'false')},
     privacyNeeded(){if(A&&typeof A.isPrivacyOptionsRequired==='function'){try{return!!A.isPrivacyOptionsRequired()}catch(e){return false}}return!!st.privacyOptions},
     privacy(){call('showPrivacyOptions')},
@@ -1034,7 +1044,7 @@ window.TycoonApp={
     if(!D.home&&V){menuSheet();return true}if(!$('#home').classList.contains('on')){netLeave();show('home');return true}return false},
   onPause(){try{if(MUS.on){MUS.on=false;clearInterval(MUS.id)}if(AU.ctx)AU.ctx.suspend()}catch(e){}},
   onResume(){try{if(AU.ctx)AU.ctx.resume();musicSet()}catch(e){}}};
-drawResume();applyTheme();init3D();setTimeout(()=>{try{ADS.banner($('#home').classList.contains('on'))}catch(e){}},1500);
+drawResume();applyTheme();init3D();setTimeout(()=>{try{ADS.banner(true)}catch(e){}},1500);setInterval(()=>{try{if($('#home').classList.contains('on'))drawGift()}catch(e){}},4000);
 </script>
 </body>
 </html>

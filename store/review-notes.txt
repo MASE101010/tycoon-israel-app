@@ -1,12 +1,12 @@
 No account or login is needed. The game can be played offline against computer players or by several people on one device.
 
-WHAT IS NEW IN 1.0.1
-- Layout fix: all UI now stays inside the safe area (status bar, Dynamic Island, home indicator).
-- Ads (Google AdMob): a banner on the home screen only, an interstitial between games (never during a game, at most once every 2.5 minutes), and an optional rewarded ad after a win that doubles the trophies. The App Tracking Transparency prompt is shown before ads load, and the game works the same if the player declines.
+WHAT IS NEW IN 1.0.2
+- Ads (Google AdMob): the banner now stays at the bottom of the screen on every screen, including during a game. It sits in its own area below the game view, never over the board or the controls. An interstitial can appear only between games or when leaving a game (at most once every 2 minutes). Optional rewarded ads: double trophies after a win, consolation trophies after a loss, and a daily gift on the home screen (up to 3 a day). Trophies are play rewards that unlock board themes only.
+- Home screen layout tuned for small phones.
 
 HOW TO ACCESS THE MAIN FEATURES
 Home screen, top to bottom: toggle "full game" / "blitz"; green button: play on this device (choose 2 to 4 players, each human or computer, then start); blue button: room with friends (create a room and share the 4-digit code, or type a code to join); red button: quick online match; purple button: boards, trophies and leaderboard. In a game: the yellow button rolls the dice, "Properties" opens building and mortgages, "Trade" opens a trade offer, "Menu" has sound, speed, rules and exit.
-To see the rewarded ad: win a game (a blitz game against computer players takes 3 minutes), then tap the yellow button on the results screen.
+To see a rewarded ad: tap the yellow gift button under the title on the home screen, or finish a game (a blitz game against computer players takes 3 minutes) and tap the yellow button on the results screen.
 
 PURPOSE AND AUDIENCE
 A casual property-trading board game in Hebrew (right to left), themed on places in Israel, for teens and adults (13+). All money is play money. No purchases, no gambling, no real-world rewards.
