@@ -1,8 +1,9 @@
 No account or login is needed. The game can be played offline against computer players or by several people on one device.
 
-WHAT IS NEW IN 1.0.2
-- Ads (Google AdMob): the banner now stays at the bottom of the screen on every screen, including during a game. It sits in its own area below the game view, never over the board or the controls. An interstitial can appear only between games or when leaving a game (at most once every 2 minutes). Optional rewarded ads: double trophies after a win, consolation trophies after a loss, and a daily gift on the home screen (up to 3 a day). Trophies are play rewards that unlock board themes only.
-- Home screen layout tuned for small phones.
+WHAT IS NEW IN 1.0.3
+- Gameplay: rents rise faster in the full game (every 2 rounds), and when a player goes bankrupt their properties return to the bank instead of going to the creditor.
+- Nickname filter: offensive nicknames (swear words, slurs, insults, contact details) are refused in the app when the player types a name, and are also masked on our server.
+- Ads are unchanged from 1.0.2: a banner in its own area below the game view on every screen, an interstitial only between games or when leaving a game (at most once every 2 minutes), and optional rewarded ads (double trophies after a win, consolation trophies after a loss, a daily gift on the home screen, up to 3 a day).
 
 HOW TO ACCESS THE MAIN FEATURES
 Home screen, top to bottom: toggle "full game" / "blitz"; green button: play on this device (choose 2 to 4 players, each human or computer, then start); blue button: room with friends (create a room and share the 4-digit code, or type a code to join); red button: quick online match; purple button: boards, trophies and leaderboard. In a game: the yellow button rolls the dice, "Properties" opens building and mortgages, "Trade" opens a trade offer, "Menu" has sound, speed, rules and exit.

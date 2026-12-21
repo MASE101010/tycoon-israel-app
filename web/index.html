@@ -251,7 +251,7 @@ const T=[
  {k:'p',n:'דיזנגוף',ic:'fountain',g:7,pr:400,r:50}
 ];
 const N=T.length, JAIL=8, REST=16, HM=[5,14,30,38,46];
-let SALARY=200, INFL=4, INFS=.5; // יוקר המחיה: כל INFL סיבובים השכירות עולה
+let SALARY=200, INFL=2, INFS=.5; // יוקר המחיה: כל INFL סיבובים השכירות עולה
 const CARDS=[
  {x:'m',a:150,e:'coin',s:'זכית בהגרלה! קבל ₪150'},
  {x:'m',a:100,e:'coin',s:'החזר מס מפתיע, קבל ₪100'},
@@ -311,8 +311,8 @@ function pay(G,ev,pi,amt,to){const p=G.players[pi];if(!p.alive||amt<=0)return;
   if(p.money>=amt){p.money-=amt;ev.push({e:'money',p:pi,a:-amt});if(to>=0){G.players[to].money+=amt;ev.push({e:'money',p:to,a:amt})}else{G.pot=(G.pot||0)+amt;ev.push({e:'topot',p:pi,v:G.pot})}return}
   const rest=p.money;p.money=0;p.alive=false;p.jail=0;
   if(to>=0&&rest){G.players[to].money+=rest;ev.push({e:'money',p:to,a:rest})}else if(rest)G.pot=(G.pot||0)+rest;
-  for(const i of mine(G,pi)){if(to>=0){G.own[i].o=to;G.own[i].h=0}else delete G.own[i]}
-  ev.push({e:'bust',p:pi});
+  {const ps=mine(G,pi);for(const i of ps)delete G.own[i];
+  ev.push({e:'bust',p:pi});if(ps.length)ev.push({e:'msg',s:'הנכסים של '+p.name+' חזרו לבנק ואפשר לקנות אותם'})}
   if(G.players.filter(x=>x.alive).length<=1)finish(G,ev)}
 function gain(G,ev,pi,a){G.players[pi].money+=a;ev.push({e:'money',p:pi,a})}
 function startAuc(G,ev,i){if(G.mode==='blitz')return false;const n=G.players.length,act=[];for(let k=1;k<=n;k++){const p=(G.turn+k)%n;if(G.players[p].alive&&G.players[p].money>=10)act.push(p)}
@@ -710,7 +710,66 @@ addEventListener('resize',()=>layout());
    ממשק
    ================================================================ */
 let MODE='full', G=null, V=null, Q=[], busy=false, shown=[], pending=false, timer=null, clockEnd=0, deadline=0, lastCfg=null, lastTick=0;
-const ME={pid:(()=>{let p;try{p=sessionStorage.getItem('sv_pid')}catch(e){}if(!p){p=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);try{sessionStorage.setItem('sv_pid',p)}catch(e){}}return p})(),name:store.get('sv_name','')};
+/* סינון שמות שחקנים (אותו קובץ כמו בשרת החדרים) */
+const NAMEF=(()=>{const WORDS_ANY = [   // blocked wherever they appear, also inside a longer name
+  // English
+  'fuck', 'fuk', 'fck', 'phuck', 'shit', 'bitch', 'cunt', 'pussy', 'porn', 'sex', 'nigg', 'niga', 'nazi', 'hitler',
+  'whore', 'slut', 'faggot', 'retard', 'asshole', 'bastard', 'penis', 'vagina', 'dildo', 'blowjob', 'boob', 'xxx',
+  'motherf', 'wank', 'jerkoff', 'killyourself', 'isis', 'kkk', 'horny', 'nude', 'naked', 'onlyfans', 'milf',
+  'lesbian', 'tranny', 'idiot', 'stupid', 'pedoph', 'shemale', 'prostitut',
+  // Hebrew (written without final letters: ך ם ן ף ץ are read as כ מ נ פ צ)
+  'זונה', 'שרמוטה', 'שרמוט', 'כוסאמ', 'כוסעמ', 'כוסית', 'מזדיינ', 'לזיינ', 'זיונ', 'זיינ', 'מזיינ', 'פדופיל', 'היטלר',
+  'נאצי', 'כושי', 'ערבוש', 'דאעש', 'חמאס', 'פורנו', 'סקס', 'שמוק', 'מניאק', 'קוקסינל', 'אונס', 'מטומטמ', 'דביל',
+  'אידיוט', 'בנזונה', 'יבנזונה', 'מחבל', 'ציצים',
+  'הומואי', 'הומוסקס', 'לסבי', 'אוחצ', 'מתרוממ', 'קוקסינ', 'זונות', 'זדיינ', 'כוסאח', 'כוסראבכ', 'שרלילה', 'מפגר',
+  'טמבל', 'מכוער', 'חולירע', 'סמרטוט', 'לוזר', 'פאקינג', 'פאקיו', 'מוצצת', 'אינעל', 'ינעל', 'נימפומ', 'טרנסית', 'סוטה',
+  'אוכלבתחת', 'נבלה', 'דפוק', 'דפוקה', 'אפסית', 'חתיכתחרא', 'בתזונה', 'פרחה', 'ערס', 'גזענ'];
+const WORDS_TOKEN = [ // blocked only as a whole word (they are inside innocent words: class, grape, peacock, אחראי)
+  'ass', 'dick', 'cock', 'rape', 'fag', 'tits', 'tit', 'cum', 'anal', 'kys', 'homo', 'jihad', 'hoe', 'gay', 'loser',
+  'pedo', 'moron', 'lesbo', 'trans', 'noob', 'fat', 'ugly', 'dumb',
+  'זינ', 'כוס', 'חרא', 'פינ', 'תחת', 'ציצי', 'בולבול', 'הומו', 'אנס', 'תמות', 'מת', 'קקי', 'פיפי', 'זבל', 'אפס',
+  'גיי', 'אהבל', 'כלבה', 'פרוצה', 'פאק', 'ביצ', 'סתומ', 'סתומה', 'שמנ', 'שמנה', 'חמור', 'בהמה', 'קוקס', 'לסבית', 'טרנס',
+  'מוצצ', 'פסיכי', 'נכה', 'אוטיסט', 'זבלה', 'כלב', 'חזיר'];
+const LEET = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '@': 'a', '$': 's', '!': 'i', '|': 'l', '€': 'e' };
+const FINALS = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+const INVISIBLE = /[֑-ׇ​-‏‪-‮⁠-⁩﻿­]/g;   // niqqud, cantillation, bidi and zero-width marks
+const SEP = /[\s._\-*~+=,;:'"`^#%&()[\]{}<>/\\?·•]+/g;
+function base(s) {
+  s = String(s == null ? '' : s).normalize('NFKC').replace(INVISIBLE, '').toLowerCase();
+  return s.replace(/[ךםןףץ]/g, c => FINALS[c]);
+}
+const leet = s => s.replace(/[0134578@$!|€]/g, c => LEET[c]);
+const squeeze = s => s.replace(/(.)\1+/g, '$1');
+function contactInfo(raw) {
+  const s = String(raw == null ? '' : raw).normalize('NFKC').replace(INVISIBLE, '');
+  if ((s.match(/\d/g) || []).length >= 7) return true;                                   // a phone number, however it is split
+  if (/@\s*[a-z0-9_]/i.test(s)) return true;                                             // an e-mail or an @handle
+  if (/(https?:|www\.|\.(com|net|org|co|il|io|me|ly|gg|tv|xyz|app|link)\b|דוט\s*קום|dot\s*com)/i.test(s)) return true;   // a URL
+  return false;
+}
+function nameBlocked(raw) {
+  if (contactInfo(raw)) return 'contact';
+  const b = base(raw);
+  const compact = leet(b).replace(SEP, ''), compactRaw = b.replace(SEP, '');
+  const variants = [compact, squeeze(compact), compactRaw, squeeze(compactRaw)];
+  for (const v of variants) for (const w of WORDS_ANY) if (v.includes(w)) return 'word';
+  const tokens = new Set();
+  for (const t of b.split(SEP)) if (t) { tokens.add(t); tokens.add(leet(t)); tokens.add(squeeze(leet(t))); }
+  // digits also split words ("הומו123"), and a Hebrew word may carry "יא" or "ה" in front ("יאזבל", "הזונה")
+  for (const t of b.split(/[\d\s._\-*~+=,;:'"`^#%&()[\]{}<>/\\?·•]+/)) if (t) { tokens.add(t); tokens.add(squeeze(t)); }
+  for (const t of [...tokens]) { const m = /^(יא|ה)(.{2,})$/.exec(t); if (m) tokens.add(m[2]); }
+  for (const v of variants) tokens.add(v);   // "c o c k" spaced out is one word once squeezed together
+  for (const w of WORDS_TOKEN) if (tokens.has(w)) return 'word';
+  return null;
+}
+function hash(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; }
+const maskedName = raw => 'שחקן' + (1000 + hash(raw) % 9000);
+const safeName = raw => nameBlocked(raw) ? maskedName(raw) : raw;
+
+return{blocked:nameBlocked,safe:safeName}})();
+const BADNAME='השם הזה לא מתאים למשחק. בחרו שם אחר';
+function nameOk(v){if(NAMEF.blocked(v)){toast(BADNAME,2600);return false}return true}
+const ME={pid:(()=>{let p;try{p=sessionStorage.getItem('sv_pid')}catch(e){}if(!p){p=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);try{sessionStorage.setItem('sv_pid',p)}catch(e){}}return p})(),name:store.get('sv_name','')};if(NAMEF.blocked(ME.name)){ME.name='';store.set('sv_name','')}
 const NET={conn:null,code:'',peers:[],host:false,quick:false,qn:0,mode:'full',bots:1,startAt:0,inGame:false};
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));D.home=id!=='game';if(id==='home')drawResume();try{ADS.banner(true)}catch(e){}layout()}
 function toast(s,ms){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms||2200)}
@@ -879,7 +938,7 @@ window.tbP=p=>{TB={to:p,give:TB.give,get:[],cash:0};sfx.tap();drawTrade()};
 window.tbC=d=>{const me=V.players[V.turn],o=V.players[TB.to];TB.cash=Math.max(-Math.floor(o.money/50)*50,Math.min(Math.floor(me.money/50)*50,TB.cash+d));sfx.tap();drawTrade()};
 window.tbSend=()=>{doAct({t:'offer',to:TB.to,give:TB.give,get:TB.get,cash:TB.cash});closeSheet()};
 window.openTile=openTile;window.doAct=doAct;window.closeSheet=closeSheet;
-const RULES='<div class="rules"><h3 style="font-size:22px;margin-bottom:8px">איך משחקים?</h3><p>מטילים קוביות ומתקדמים על הלוח. נחתתם על מקום פנוי? אפשר לקנות אותו.</p><p>שחקן שנוחת על נכס שלכם משלם לכם שכירות. סדרה מלאה באותו צבע מכפילה את השכירות ומאפשרת לבנות בתים ומלון.</p><p><b>מכירה פומבית:</b> מי שמוותר על נכס, או שאין לו מספיק כסף, שולח אותו למכירה פומבית בין כל השחקנים. מעלים ב-10, 50 או 100, ומי שנשאר אחרון קונה.</p><p><b>החלפות:</b> בתחילת התור אפשר להציע לשחקן אחר החלפת נכסים, עם או בלי תוספת כסף. כך משלימים סדרות.</p><p>משבצות הפתעה שולפות קלף: מתנות, חשבונות והפתעות ישראליות.</p><p><b>קופת החוף:</b> כל הקנסות והתשלומים לקופה מצטברים בפינת החוף, ומי שנוחת שם לוקח הכול.</p><p>במשחק מלא יוקר המחיה עולה: כל 4 סיבובים השכירות בכל הלוח מתייקרת, כך שהמשחק תמיד מגיע להכרעה.</p><p>נתקעתם בפקק? יוצאים עם דאבל, כרטיס יציאה או ₪50.</p><p><b>משחק מלא:</b> מנצח מי שנשאר אחרון בלי לפשוט רגל.</p><p><b>בזק:</b> 3 דקות, כל שחקן מתחיל עם שני נכסים, השכירות כפולה, והעשיר ביותר בסוף מנצח.</p><p><b>זמן:</b> יש 20 שניות לפני הטלה לבנייה, משכנתא והחלפות, ואחריהן הקוביות מוטלות לבד. להחלטת קנייה יש 10 שניות.</p><p><b>בנייה:</b> כשיש סדרה מלאה, הכפתור הירוק \"בנייה\" פותח את כל הנכסים ובונים בו ברצף.</p><p>לחיצה על כל משבצת בלוח מציגה את הפרטים שלה.</p><p><a href="'+PRIVACY_URL+'" target="_blank" rel="noopener" style="color:#cfeeff">מדיניות פרטיות</a></p></div><button class="ghost" onclick="closeSheet()">הבנתי</button>';
+const RULES='<div class="rules"><h3 style="font-size:22px;margin-bottom:8px">איך משחקים?</h3><p>מטילים קוביות ומתקדמים על הלוח. נחתתם על מקום פנוי? אפשר לקנות אותו.</p><p>שחקן שנוחת על נכס שלכם משלם לכם שכירות. סדרה מלאה באותו צבע מכפילה את השכירות ומאפשרת לבנות בתים ומלון.</p><p><b>מכירה פומבית:</b> מי שמוותר על נכס, או שאין לו מספיק כסף, שולח אותו למכירה פומבית בין כל השחקנים. מעלים ב-10, 50 או 100, ומי שנשאר אחרון קונה.</p><p><b>החלפות:</b> בתחילת התור אפשר להציע לשחקן אחר החלפת נכסים, עם או בלי תוספת כסף. כך משלימים סדרות.</p><p>משבצות הפתעה שולפות קלף: מתנות, חשבונות והפתעות ישראליות.</p><p><b>קופת החוף:</b> כל הקנסות והתשלומים לקופה מצטברים בפינת החוף, ומי שנוחת שם לוקח הכול.</p><p>במשחק מלא יוקר המחיה עולה: כל 2 סיבובים השכירות בכל הלוח מתייקרת, כך שהמשחק תמיד מגיע להכרעה.</p><p>נתקעתם בפקק? יוצאים עם דאבל, כרטיס יציאה או ₪50.</p><p><b>משחק מלא:</b> מנצח מי שנשאר אחרון בלי לפשוט רגל. מי שפושט רגל, הנכסים שלו חוזרים לבנק וכל שחקן יכול לקנות אותם מחדש.</p><p><b>בזק:</b> 3 דקות, כל שחקן מתחיל עם שני נכסים, השכירות כפולה, והעשיר ביותר בסוף מנצח.</p><p><b>זמן:</b> יש 20 שניות לפני הטלה לבנייה, משכנתא והחלפות, ואחריהן הקוביות מוטלות לבד. להחלטת קנייה יש 10 שניות.</p><p><b>בנייה:</b> כשיש סדרה מלאה, הכפתור הירוק \"בנייה\" פותח את כל הנכסים ובונים בו ברצף.</p><p>לחיצה על כל משבצת בלוח מציגה את הפרטים שלה.</p><p><a href="'+PRIVACY_URL+'" target="_blank" rel="noopener" style="color:#cfeeff">מדיניות פרטיות</a></p></div><button class="ghost" onclick="closeSheet()">הבנתי</button>';
 $('#bRules').onclick=()=>{openSheet(RULES+(ADS.privacyNeeded()?'<button class="ghost" onclick="TycoonAds.privacy()">הגדרות פרסומות ופרטיות</button>':''))};$('#bBoards').onclick=()=>{sfx.tap();boardsSheet()};
 function menuSheet(){openSheet('<button class="ghost" onclick="tgl(\'s\')">צלילים: '+(sound?'פועל':'כבוי')+'</button><button class="ghost" onclick="tgl(\'m\')">מוזיקה: '+(music?'פועלת':'כבויה')+'</button><button class="ghost" onclick="tgl(\'v\')">מהירות משחק: '+(SPD>1?'מהירה':'רגילה')+'</button><button class="ghost" onclick="openSheet(RULES)">איך משחקים?</button><button class="ghost" style="background:#de2f5c44" onclick="quitGame()">יציאה מהמשחק'+(V&&!V.online&&V.phase!=='over'?' (נשמר)':'')+'</button><button class="ghost" onclick="closeSheet()">חזרה למשחק</button>')}
 window.tgl=k=>{if(k==='v'){SPD=SPD>1?1:1.7;store.set('sv_spd',String(SPD))}else if(k==='s'){sound=!sound;store.set('sv_snd',sound?'1':'0')}else{music=!music;store.set('sv_mus',music?'1':'0')}sndBtn();musicSet();sfx.tap();menuSheet()};
@@ -918,7 +977,7 @@ window.boardsSheet=async()=>{const st=getStats(),cur=curTheme().id;
   let h='<h3 style="font-size:22px;display:flex;gap:8px;align-items:center">'+svg('trophy',26)+'לוחות וגביעים</h3><div class="hint" style="text-align:right">יש לך '+st.t+' גביעים. ניצחון במשחק מלא נותן 30, בבזק 15, ובאונליין עוד 10.</div>';
   h+=THEMES.map(th=>{const open=st.t>=th.need;return '<div class="li"><div style="width:42px;height:42px;border-radius:11px;flex:none;border:3px solid #'+th.rim.toString(16).padStart(6,'0')+';background:linear-gradient('+th.sea[0]+','+th.sea[2]+')"></div><div class="ln"><div>'+th.n+'<small>'+(open?'פתוח':'נפתח ב-'+th.need+' גביעים')+'</small></div></div>'+(open?'<button class="pm add" '+(cur===th.id?'disabled':'')+' onclick="setTheme(\''+th.id+'\')">'+(cur===th.id?'נבחר':'בחר')+'</button>':svg('lock',28))+'</div>'}).join('');
   h+='<h3 style="font-size:22px;margin-top:6px">לוח המובילים</h3><div class="hint" style="text-align:right">ההון שצברת בכל המשחקים: ₪'+st.m+'</div><input class="namein" id="lbn" maxlength="10" placeholder="השם שלך בלוח המובילים" value="'+esc(ME.name)+'"><div id="lbBox" class="hint">טוען...</div><button class="ghost" onclick="closeSheet()">סגור</button>';
-  openSheet(h);$('#lbn').oninput=e=>{ME.name=e.target.value.trim().slice(0,10);store.set('sv_name',ME.name)};
+  openSheet(h);$('#lbn').oninput=e=>{const v=e.target.value.trim().slice(0,10),bad=!!NAMEF.blocked(v);e.target.style.borderColor=bad?'#ff5c7a':'';if(bad){toast(BADNAME,2600);return}ME.name=v;store.set('sv_name',ME.name)};
   const top=await lbTop(),box=$('#lbBox');if(!box)return;
   if(!top||!Array.isArray(top.rows)){box.textContent='לוח המובילים המשותף יופעל כשהשרת יעלה. בינתיים ההון שלך נשמר במכשיר.';return}
   box.style.textAlign='right';box.innerHTML=top.rows.length?top.rows.map((r,k)=>'<div class="rk" style="margin-bottom:6px'+(r.id===UID?';outline:2px solid #ffc93c':'')+'"><i>'+(k+1)+'</i>'+esc(String(r.n).slice(0,12))+'<span>₪'+(r.t|0)+'</span></div>').join(''):'עדיין אין שחקנים בלוח. תהיו הראשונים!'};
@@ -933,7 +992,7 @@ function drawSeats(){$('#seats').innerHTML=seats.map((s,i)=>'<div class="card se
   $('#seats').querySelectorAll('input').forEach(n=>n.oninput=()=>seats[n.dataset.i].name=n.value);
   $('#bStart').disabled=seats.filter(s=>s.type!=='off').length<2}
 $('#bLocal').onclick=()=>{sfx.tap();drawSeats();show('setup')};
-$('#bStart').onclick=()=>{const bn=shuffle(BOTN.slice());const ps=seats.filter(s=>s.type!=='off').map((s,i)=>({type:s.type,name:s.type==='bot'?bn[i]+' (מחשב)':(s.name.trim()||'שחקן '+(i+1))}));startGame({mode:MODE,players:ps})};
+$('#bStart').onclick=()=>{if(seats.some(s=>s.type==='human'&&NAMEF.blocked(s.name))){toast(BADNAME,2600);return}const bn=shuffle(BOTN.slice());const ps=seats.filter(s=>s.type!=='off').map((s,i)=>({type:s.type,name:s.type==='bot'?bn[i]+' (מחשב)':(s.name.trim()||'שחקן '+(i+1))}));startGame({mode:MODE,players:ps})};
 
 /* ================================================================
    אונליין: חדרים, שידור מצב מהמארח, העברת אירוח אוטומטית
@@ -1015,12 +1074,12 @@ function quickNext(){NET.qn++;if(NET.qn>6){toast('לא נמצא חדר פנוי,
 $('#bQuick').onclick=()=>{sfx.tap();NET.mode=MODE;NET.qn=0;askName(()=>quickNext())};
 $('#bFriends').onclick=()=>{sfx.tap();NET.mode=MODE;NET.bots=1;
   openSheet('<h3 style="font-size:22px">חדר עם חברים</h3><input class="namein" id="nm" maxlength="10" placeholder="השם שלך" value="'+esc(ME.name)+'"><button class="cta" id="mk">צור חדר חדש</button><div class="hint">או הצטרפו לחדר קיים</div><input class="codein" id="cd" inputmode="numeric" maxlength="4" placeholder="0000"><button class="ghost" id="jn">הצטרף עם קוד</button>');
-  const nm=()=>{ME.name=$('#nm').value.trim().slice(0,10);store.set('sv_name',ME.name)};
-  $('#mk').onclick=()=>{nm();closeSheet();joinRoom(String(1000+rnd(9000)),false)};
-  $('#jn').onclick=()=>{nm();const c=$('#cd').value.replace(/\D/g,'');if(c.length!==4){toast('קוד החדר הוא 4 ספרות');return}closeSheet();joinRoom(c,false)}};
+  const nm=()=>{const v=$('#nm').value.trim().slice(0,10);if(!nameOk(v))return false;ME.name=v;store.set('sv_name',ME.name);return true};
+  $('#mk').onclick=()=>{if(!nm())return;closeSheet();joinRoom(String(1000+rnd(9000)),false)};
+  $('#jn').onclick=()=>{if(!nm())return;const c=$('#cd').value.replace(/\D/g,'');if(c.length!==4){toast('קוד החדר הוא 4 ספרות');return}closeSheet();joinRoom(c,false)}};
 function askName(then){if(ME.name){then();return}
   openSheet('<h3 style="font-size:22px">איך קוראים לך?</h3><input class="namein" id="nm" maxlength="10" placeholder="השם שלך"><button class="cta" id="okn">יאללה, משחקים</button>');
-  $('#okn').onclick=()=>{ME.name=$('#nm').value.trim().slice(0,10)||'שחקן '+(100+rnd(900));store.set('sv_name',ME.name);closeSheet();then()}}
+  $('#okn').onclick=()=>{const v=$('#nm').value.trim().slice(0,10);if(!nameOk(v))return;ME.name=v||'שחקן '+(100+rnd(900));store.set('sv_name',ME.name);closeSheet();then()}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&V&&!busy){render();schedule()}});
 /* פרסומות (AdMob דרך האפליקציה). בדפדפן אין פרסומות בכלל.
    מתגמלת: הכפלת גביעים אחרי ניצחון. מעבר: רק בין משחקים, לא יותר מפעם ב-2.5 דקות. באנר: רק במסך הבית. */
