@@ -55,6 +55,18 @@ if not build_id:
 EDITABLE = {'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'}
 vers = call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=10')['data']
 cur = next((v for v in vers if v['attributes']['appStoreState'] in EDITABLE), None)
+if os.environ.get('CANCEL_WAITING', 'false').lower() == 'true':
+    # pull a version that is still WAITING for review (not one already in review) so the newer build replaces it
+    for sub in call('GET', f'/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&filter[state]=WAITING_FOR_REVIEW')['data']:
+        call('PATCH', f"/reviewSubmissions/{sub['id']}", {'data': {'type': 'reviewSubmissions', 'id': sub['id'], 'attributes': {'canceled': True}}})
+        print('canceled waiting submission', sub['id'], flush=True)
+    for i in range(40):
+        vers = call('GET', f'/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=10')['data']
+        if not any(v['attributes']['appStoreState'] in ('WAITING_FOR_REVIEW', 'IN_REVIEW') for v in vers):
+            break
+        time.sleep(15)
+    cur = next((v for v in vers if v['attributes']['appStoreState'] in EDITABLE), None)
+    print('states', [(v['attributes']['versionString'], v['attributes']['appStoreState']) for v in vers], flush=True)
 if any(v['attributes']['appStoreState'] in ('WAITING_FOR_REVIEW', 'IN_REVIEW') for v in vers):
     raise SystemExit('Another version is already waiting for / in review. Try again after Apple finishes it.')
 REL = os.environ.get('RELEASE_TYPE', 'MANUAL')   # MANUAL: the owner releases after approval
